@@ -9,11 +9,12 @@ Team Time is a live world clock for people who work across time zones. Keep it o
 - The app opens on a world map with moving day and night shading. A highlighted pin marks each city in the roster.
 - Every city has one live clock and can hold any number of teammates. Cities are grouped by their GeoNames ID, so two cities that share a time zone still get their own pins.
 - Each city uses a matching colour on the map and its clock. Hovering over a pin or clock highlights both. Keyboard focus on a clock also highlights its pin.
-- Names appear by default. **Show names** hides or restores names and remembers the choice.
+- Names and the map appear by default. **Show names** and **Show map** are independent preferences. Turning off the map displays the compact city clocks without pin highlights.
+- The reference clock starts in the browser’s local time zone. **Your time** and **UTC** change both the reference date and time, and the app remembers the selection.
 - At comfortable window widths, labels sit near their pins. At narrow widths or when labels collide, the map stays visible and the city clocks and names appear in compact rows below it.
 - **Edit team** supports adding, renaming, moving, and removing teammates. Search by city, region, or country. The search results include region and country to distinguish places with the same name.
-- The first visit shows a labelled sample roster. Adding the first real teammate replaces the example. Removing all saved teammates leaves an empty map with a prompt to add someone.
-- The app saves the roster and display preference in the current browser. The first release is a personal dashboard with no account or backend.
+- The first visit shows a labelled sample roster. Adding the first real teammate replaces the example. Removing all saved teammates displays a prompt to add someone.
+- The app saves the roster and display preferences in the current browser. The first release is a personal dashboard with no account or backend.
 
 ## Technical design
 
@@ -24,7 +25,7 @@ Team Time is a live world clock for people who work across time zones. Keep it o
 | City data | A compact index derived from GeoNames `cities5000`, loaded when the editor opens and searched locally. The index covers cities in that dataset. |
 | Data model | A teammate has an ID, display name, and selected city. Each selected city records its ID, name, country, region, coordinates, and IANA time-zone ID. |
 | Live time | A single device-clock timestamp drives the map and all clocks. `Intl.DateTimeFormat` formats the local hour and minute using the city's zone rules. The page refreshes at minute boundaries and when the window becomes visible or gains focus. |
-| Persistence | Versioned `localStorage` keys for the roster and names setting. The roster stores selected city details so reopening it does not depend on loading the search index. |
+| Persistence | Versioned `localStorage` keys for the roster and display settings. The roster stores selected city details so reopening it does not depend on loading the search index. |
 
 ## Release checks
 

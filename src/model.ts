@@ -11,8 +11,15 @@ export type City = {
 export type Teammate = { id: string; name: string; city: City };
 export type CityGroup = { city: City; teammates: Teammate[] };
 
-const rosterKey = 'team-time:v1:roster';
-const namesKey = 'team-time:v1:show-names';
+export type ReferenceTime = 'local' | 'utc';
+export type DisplaySettings = {
+  'show-names': boolean;
+  'show-map': boolean;
+  'reference-time': ReferenceTime;
+};
+
+const storagePrefix = 'team-time:v1:';
+const rosterKey = storagePrefix + 'roster';
 
 const sampleLocations: [City, string[]][] = [
   [
@@ -114,11 +121,15 @@ export function readRoster(): Teammate[] | null {
   return null;
 }
 
-export function readShowNames(): boolean {
+export function readDisplaySettings(): DisplaySettings {
   try {
-    return localStorage.getItem(namesKey) !== 'false';
+    return {
+      'show-names': localStorage.getItem(storagePrefix + 'show-names') !== 'false',
+      'show-map': localStorage.getItem(storagePrefix + 'show-map') !== 'false',
+      'reference-time': localStorage.getItem(storagePrefix + 'reference-time') === 'utc' ? 'utc' : 'local',
+    };
   } catch {
-    return true;
+    return { 'show-names': true, 'show-map': true, 'reference-time': 'local' };
   }
 }
 
@@ -126,6 +137,6 @@ export function writeRoster(roster: Teammate[]): void {
   localStorage.setItem(rosterKey, JSON.stringify(roster));
 }
 
-export function writeShowNames(show: boolean): void {
-  localStorage.setItem(namesKey, String(show));
+export function writeDisplaySetting<Key extends keyof DisplaySettings>(setting: Key, value: DisplaySettings[Key]): void {
+  localStorage.setItem(storagePrefix + setting, String(value));
 }

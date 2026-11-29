@@ -2,19 +2,55 @@ import { render } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { useCurrentMinute } from './clock';
 import { TeamEditor } from './editor';
-import { TeamMap } from './map';
+import { TeamClocks } from './map';
 import {
-  groupByCity, readRoster, readShowNames, sampleTeam, timeInZone,
-  writeRoster, writeShowNames, type Teammate,
+  groupByCity, readDisplaySettings, readRoster, sampleTeam, timeInZone,
+  writeDisplaySetting, writeRoster, type DisplaySettings, type ReferenceTime, type Teammate,
 } from './model';
 import './style.css';
 
-const utcDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+function ReferenceClock({ now, mode, onChange }: {
+  now: Date;
+  mode: ReferenceTime;
+  onChange: (mode: ReferenceTime) => void;
+}) {
+  const timeZone = mode === 'utc' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat('en-GB', {
+    timeZone, weekday: 'short', day: 'numeric', month: 'short',
+  }), [timeZone]);
+  const zoneFormat = useMemo(() => new Intl.DateTimeFormat('en-GB', {
+    timeZone, timeZoneName: 'short',
+  }), [timeZone]);
+  const zoneLabel = mode === 'utc'
+    ? 'UTC'
+    : zoneFormat.formatToParts(now).find(({ type }) => type === 'timeZoneName')?.value;
+
+  return (
+    <div class="reference-clock">
+      <span class="reference-date">{dateFormat.format(now)}</span>
+      <time dateTime={now.toISOString()}>
+        {timeInZone(now, timeZone)}
+        {zoneLabel && <> <span>{zoneLabel}</span></>}
+      </time>
+      <fieldset class="reference-control" aria-label="Reference time">
+        <label>
+          <input type="radio" name="reference-time" value="local" checked={mode === 'local'} onChange={() => onChange('local')} />
+          <span>Your time</span>
+        </label>
+        <label>
+          <input type="radio" name="reference-time" value="utc" checked={mode === 'utc'} onChange={() => onChange('utc')} />
+          <span>UTC</span>
+        </label>
+      </fieldset>
+    </div>
+  );
+}
 
 function App() {
   const now = useCurrentMinute();
   const [savedRoster, setSavedRoster] = useState(readRoster);
-  const [showNames, setShowNames] = useState(readShowNames);
+  const [display, setDisplay] = useState(readDisplaySettings);
+  const { 'show-names': showNames, 'show-map': showMap, 'reference-time': referenceTime } = display;
   const [editing, setEditing] = useState(false);
   const [settingsError, setSettingsError] = useState(false);
   const roster = savedRoster ?? sampleTeam;
@@ -30,10 +66,10 @@ function App() {
     }
   }
 
-  function toggleNames() {
-    setShowNames(!showNames);
+  function updateDisplay<Key extends keyof DisplaySettings>(setting: Key, value: DisplaySettings[Key]) {
+    setDisplay((current) => ({ ...current, [setting]: value }));
     try {
-      writeShowNames(!showNames);
+      writeDisplaySetting(setting, value);
       setSettingsError(false);
     } catch {
       setSettingsError(true);
@@ -48,10 +84,25 @@ function App() {
           <h1>Team Time</h1>
         </div>
         <div class="controls">
-          <label class="names-control">
-            <input type="checkbox" role="switch" checked={showNames} onChange={toggleNames} />
+          <label class="display-control">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={showNames}
+              onChange={(event) => updateDisplay('show-names', event.currentTarget.checked)}
+            />
             <span class="switch-track" aria-hidden="true" />
             <span>Show names</span>
+          </label>
+          <label class="display-control">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={showMap}
+              onChange={(event) => updateDisplay('show-map', event.currentTarget.checked)}
+            />
+            <span class="switch-track" aria-hidden="true" />
+            <span>Show map</span>
           </label>
           <button class="primary-button edit-button" type="button" onClick={() => setEditing(true)}>
             <span class="edit-mark" aria-hidden="true">+</span> Edit team
@@ -70,27 +121,39 @@ function App() {
                 <span>{groups.length} {groups.length === 1 ? 'city' : 'cities'} · {roster.length} {roster.length === 1 ? 'teammate' : 'teammates'}</span>
               </div>
             </div>
-            <div class="utc-clock">
-              <span>{utcDate.format(now)}</span>
-              <time dateTime={now.toISOString()}>{timeInZone(now, 'UTC')} <span>UTC</span></time>
-            </div>
+            <ReferenceClock now={now} mode={referenceTime} onChange={(mode) => updateDisplay('reference-time', mode)} />
           </header>
 
-          <TeamMap groups={groups} now={now} showNames={showNames} />
+          <TeamClocks groups={groups} now={now} showNames={showNames} showMap={showMap} />
 
-          <footer class="map-footer">
-            {groups.length === 0
-              ? <p>Add a teammate to light up their city.</p>
-              : <span class="map-key"><span class="key-pin" aria-hidden="true" /> Team city</span>}
-            <span class="map-key"><span class="key-night" aria-hidden="true" /> Night</span>
-          </footer>
+          {showMap && (
+            <footer class="map-footer">
+              {groups.length === 0
+                ? <p>Add a teammate to light up their city.</p>
+                : <span class="map-key"><span class="key-pin" aria-hidden="true" /> Team city</span>}
+              <span class="map-key"><span class="key-night" aria-hidden="true" /> Night</span>
+            </footer>
+          )}
+          {!showMap && groups.length === 0 && (
+            <p class="empty-clocks">Add a teammate to see their local time.</p>
+          )}
         </section>
       </main>
 
       <footer class="site-footer">
-        <a href="https://www.geonames.org/">City data by GeoNames</a>
-        <span aria-hidden="true"> · </span>
-        <a href="https://www.naturalearthdata.com/">Map by Natural Earth</a>
+        <details class="footer-privacy">
+          <summary>Privacy</summary>
+          <p>Your teammates’ names and cities are saved only in this browser. Clearing this site’s browser data removes your saved roster.</p>
+        </details>
+        <div>
+          <a href="https://www.geonames.org/">City data by GeoNames</a>
+          {showMap && (
+            <>
+              <span aria-hidden="true"> · </span>
+              <a href="https://www.naturalearthdata.com/">Map by Natural Earth</a>
+            </>
+          )}
+        </div>
       </footer>
 
       {editing && <TeamEditor roster={savedRoster ?? []} onChange={updateRoster} onClose={() => setEditing(false)} />}

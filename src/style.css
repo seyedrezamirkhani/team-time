@@ -18,7 +18,7 @@ body { margin: 0; min-width: 240px; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button, a, input { -webkit-tap-highlight-color: transparent; }
-:where(button, a, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+:where(button, a, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 h1, h2, p, ul { margin: 0; }
 a { color: inherit; text-underline-offset: 3px; }
 a:hover { color: #f1f8ee; }
@@ -49,14 +49,14 @@ a:hover { color: #f1f8ee; }
 }
 .brand-mark > span { position: relative; display: block; width: 19px; height: 19px; border: 1.5px solid; border-radius: 50%; }
 .brand-mark > span::after { content: ''; position: absolute; inset: 3px auto auto 7px; width: 5px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; }
-.controls { gap: clamp(12px, 2.4vw, 28px); }
-.names-control { display: inline-flex; position: relative; align-items: center; gap: 9px; color: #d3dbd3; font-size: .9rem; cursor: pointer; white-space: nowrap; }
-.names-control input { position: absolute; width: 36px; height: 24px; margin: 0; opacity: 0; cursor: pointer; }
+.controls { flex-wrap: wrap; gap: 10px clamp(12px, 2.4vw, 28px); }
+.display-control { display: inline-flex; position: relative; align-items: center; gap: 9px; color: #d3dbd3; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+.display-control input { position: absolute; width: 36px; height: 24px; margin: 0; opacity: 0; cursor: pointer; }
 .switch-track { pointer-events: none; width: 34px; height: 20px; background: #333e34; border: 1px solid #677366; border-radius: 20px; }
 .switch-track::before { content: ''; display: block; width: 12px; height: 12px; margin: 3px; border-radius: 50%; background: #c4ccc1; }
-.names-control input:checked + .switch-track { background: var(--accent); border-color: var(--accent); }
-.names-control input:checked + .switch-track::before { transform: translateX(14px); background: #27311b; }
-.names-control input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 4px; }
+.display-control input:checked + .switch-track { background: var(--accent); border-color: var(--accent); }
+.display-control input:checked + .switch-track::before { transform: translateX(14px); background: #27311b; }
+.display-control input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 .primary-button, .secondary-button {
   border: 1px solid transparent;
@@ -80,9 +80,33 @@ a:hover { color: #f1f8ee; }
 .panel-header h2 { font-size: clamp(1.28rem, 3vw, 2.5rem); font-weight: 650; line-height: 1.12; letter-spacing: -.055em; }
 .team-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); font-size: .875rem; margin-top: 11px; }
 .sample-badge { padding: 3px 8px; border: 1px solid #485548; border-radius: 5px; color: #cbd8ca; font-size: .78rem; font-weight: 650; }
-.utc-clock { display: grid; justify-items: end; gap: 6px; color: var(--muted); font-size: .86rem; flex-shrink: 0; }
-.utc-clock time { font: 500 clamp(.9rem, 2vw, 1.22rem)/1 var(--mono); color: #e6eee4; white-space: nowrap; }
-.utc-clock time span { font-size: .72em; color: var(--muted); }
+.reference-clock { display: grid; justify-items: end; gap: 6px; color: var(--muted); font-size: .86rem; flex-shrink: 0; }
+.reference-clock time { font: 500 clamp(.9rem, 2vw, 1.22rem)/1 var(--mono); color: #e6eee4; white-space: nowrap; }
+.reference-clock time span { font-size: .72em; color: var(--muted); }
+.reference-control {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  margin: 3px 0 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #151d16;
+}
+.reference-control label { position: relative; cursor: pointer; }
+.reference-control input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.reference-control span {
+  display: block;
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: .8125rem;
+  line-height: 1.15;
+  font-weight: 650;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.reference-control input:checked + span { background: #303c28; color: var(--accent); }
+.reference-control input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 .map-stage { position: relative; margin-inline: clamp(4px, 2vw, 25px); }
 .world-map { display: block; width: 100%; height: 100%; }
 .map-ocean { fill: #202a23; stroke: #435247; stroke-width: 1; }
@@ -123,6 +147,8 @@ a:hover { color: #f1f8ee; }
   gap: 1px;
   overflow: hidden;
 }
+.panel-header + .city-list { margin-top: 12px; }
+.empty-clocks { padding: 12px clamp(16px, 3vw, 31px) 20px; color: var(--muted); }
 .city-list li { display: grid; align-content: start; gap: 4px; padding: 11px 13px; background: #1d271f; }
 .map-label[data-highlighted], .city-list li[data-highlighted],
 .map-label:focus-visible, .city-list li:focus-visible {
@@ -143,7 +169,27 @@ a:hover { color: #f1f8ee; }
 .map-key { display: inline-flex; align-items: center; gap: 8px; }
 .key-pin { width: 8px; height: 8px; border-radius: 50%; background: #d5e0d5; }
 .key-night { width: 13px; height: 11px; border: 1px solid #67737a; border-radius: 3px; background: #141c26; }
-.site-footer { text-align: end; padding-block: 15px 24px; color: var(--muted); font-size: .8rem; }
+.site-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 24px;
+  text-align: end;
+  padding-block: 15px 24px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.footer-privacy { max-width: 54ch; text-align: start; }
+.footer-privacy summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-privacy summary::-webkit-details-marker { display: none; }
+.footer-privacy summary:hover { color: #f1f8ee; }
+.footer-privacy p { margin-top: 8px; line-height: 1.5; }
 
 .editor {
   width: min(100% - 28px, 560px);
@@ -189,7 +235,8 @@ a:hover { color: #f1f8ee; }
 .remove-button { color: #e7b7aa; }
 
 @media (max-width: 485px) {
-  .site-footer { text-align: center; }
+  .site-footer { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .footer-privacy { text-align: center; }
   .site-header { padding-block: 15px; }
   .brand-mark { width: 32px; height: 32px; }
   .brand { gap: 9px; }

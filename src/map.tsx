@@ -1,4 +1,5 @@
 import { geoCircle, geoGraticule10, geoNaturalEarth1, geoPath } from 'd3-geo';
+import type { ComponentProps } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { century, declination, equationOfTime } from 'solar-calculator';
 import { feature } from 'topojson-client';
@@ -17,11 +18,13 @@ const cityAccents = [
 ];
 
 type Point = [number, number];
-type Pin = { group: CityGroup; point: Point; accent: string };
+type ColouredCity = { group: CityGroup; accent: string };
+type Pin = ColouredCity & { point: Point };
+type ClockDisplay = { now: Date; showNames: boolean };
 type Rect = { x: number; y: number; width: number; height: number };
 type Label = { pin: Pin; box: Rect; edge: Point };
 
-function assignCityAccents(groups: CityGroup[]) {
+function assignCityAccents(groups: CityGroup[]): ColouredCity[] {
   const used = new Set<number>();
 
   return groups.map((group) => {
@@ -83,7 +86,7 @@ function placeLabels(pins: Pin[], width: number, height: number, showNames: bool
   return labels;
 }
 
-function CityClock({ group, now, showNames }: { group: CityGroup; now: Date; showNames: boolean }) {
+function CityClock({ group, now, showNames }: ClockDisplay & { group: CityGroup }) {
   const { city, teammates } = group;
   return (
     <>
@@ -94,7 +97,35 @@ function CityClock({ group, now, showNames }: { group: CityGroup; now: Date; sho
   );
 }
 
-export function TeamMap({ groups, now, showNames }: { groups: CityGroup[]; now: Date; showNames: boolean }) {
+type CityDisplay = ClockDisplay & { cities: ColouredCity[] };
+
+function CityList({ cities, now, showNames, clockProps }: CityDisplay & {
+  clockProps?: (cityId: number) => ComponentProps<'li'>;
+}) {
+  if (cities.length === 0) return null;
+
+  return (
+    <ul class="city-list" aria-label="Team city clocks">
+      {cities.map(({ group, accent }) => (
+        <li key={group.city.id} style={{ '--city-accent': accent }} {...clockProps?.(group.city.id)}>
+          <CityClock group={group} now={now} showNames={showNames} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function TeamClocks({ groups, now, showNames, showMap }: ClockDisplay & {
+  groups: CityGroup[];
+  showMap: boolean;
+}) {
+  const cities = useMemo(() => assignCityAccents(groups), [groups]);
+  return showMap
+    ? <TeamMap cities={cities} now={now} showNames={showNames} />
+    : <CityList cities={cities} now={now} showNames={showNames} />;
+}
+
+function TeamMap({ cities, now, showNames }: CityDisplay) {
   const mapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hoveredCityId, setHoveredCityId] = useState<number | null>(null);
@@ -146,12 +177,11 @@ export function TeamMap({ groups, now, showNames }: { groups: CityGroup[]; now: 
     grid: path(graticule) ?? '',
   }), [path]);
   const nightPath = useMemo(() => path(nightAt(now)) ?? '', [path, now]);
-  const colouredGroups = useMemo(() => assignCityAccents(groups), [groups]);
-  const pins = useMemo(() => colouredGroups.map(({ group, accent }) => ({
+  const pins = useMemo(() => cities.map(({ group, accent }) => ({
     group,
     accent,
     point: projection([group.city.longitude, group.city.latitude]) as Point,
-  })), [colouredGroups, projection]);
+  })), [cities, projection]);
   const labels = useMemo(() => placeLabels(pins, width, height, showNames), [pins, width, height, showNames]);
   const labelsOnMap = labels !== null;
 
@@ -212,15 +242,7 @@ export function TeamMap({ groups, now, showNames }: { groups: CityGroup[]; now: 
           </ul>
         )}
       </div>
-      {!labels && groups.length > 0 && (
-        <ul class="city-list" aria-label="Team city clocks">
-          {colouredGroups.map(({ group, accent }) => (
-            <li key={group.city.id} style={{ '--city-accent': accent }} {...clockProps(group.city.id)}>
-              <CityClock group={group} now={now} showNames={showNames} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {!labels && <CityList cities={cities} now={now} showNames={showNames} clockProps={clockProps} />}
     </>
   );
 }
