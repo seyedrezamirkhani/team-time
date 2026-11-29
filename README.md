@@ -2,6 +2,10 @@
 
 Team Time is a world clock for your teammates. Keep the map open beside your work to see who's in each city and what time it is there.
 
+[Try Team Time](https://seyedrezamirkhani.github.io/team-time/)
+
+![Team Time’s sample team on a day–night world map, with local clocks and teammate names for five cities](docs/team-time.png)
+
 Open **Edit team**, enter a name, and choose a city. Adding your first teammate replaces the sample team. Teammates in the same city share a pin and a clock. **Show names** and **Show map** are on by default. Turn off **Show map** for a compact clock-only view. The reference clock shows your local date and time by default. Choose **UTC** to switch the reference. With the map visible, hover over a clock or its pin to highlight both. Your roster and display choices are saved in your browser.
 
 [Product specification](SPEC.md)
