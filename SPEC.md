@@ -25,7 +25,7 @@ Team Time is a live world clock for people who work across time zones. Keep it o
 | Map | SVG drawn with `d3-geo` using the Natural Earth projection and World Atlas land outlines. The night shade is a hemisphere centred opposite the Sun's current position. |
 | City data | A compact index derived from GeoNames `cities5000`, loaded when the editor opens and searched locally. The index covers cities in that dataset. |
 | Data model | A teammate has an ID, display name, and selected city. Each selected city records its ID, name, country, region, coordinates, and IANA time-zone ID. |
-| Live time | A single device-clock timestamp drives the map and all clocks. `Intl.DateTimeFormat` formats the local hour and minute using the city's zone rules. The page refreshes at minute boundaries and when the window becomes visible or gains focus. |
+| Time display | The map and city clocks use the same instant from the live clock or the comparison controls. `Intl.DateTimeFormat` formats the local hour and minute using each city's zone rules. The live clock refreshes at minute boundaries and when the window becomes visible or gains focus. |
 | Persistence | Versioned `localStorage` keys for the roster and display settings. The roster stores selected city details so reopening it does not depend on loading the search index. |
 
 ## Release checks
