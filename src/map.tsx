@@ -5,6 +5,7 @@ import { century, declination, equationOfTime } from 'solar-calculator';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import worldData from 'world-atlas/land-110m.json';
+import { calendarDate, calendarDay } from './clock';
 import { timeInZone, type CityGroup } from './model';
 
 const world = worldData as unknown as Topology<{ land: GeometryCollection }>;
@@ -20,7 +21,7 @@ const cityAccents = [
 type Point = [number, number];
 type ColouredCity = { group: CityGroup; accent: string };
 type Pin = ColouredCity & { point: Point };
-type ClockDisplay = { now: Date; showNames: boolean };
+type ClockDisplay = { instant: Date; showNames: boolean; comparisonDay?: number };
 type Rect = { x: number; y: number; width: number; height: number };
 type Label = { pin: Pin; box: Rect; edge: Point };
 
@@ -86,12 +87,23 @@ function placeLabels(pins: Pin[], width: number, height: number, showNames: bool
   return labels;
 }
 
-function CityClock({ group, now, showNames }: ClockDisplay & { group: CityGroup }) {
+function CityClock({ group, instant, showNames, comparisonDay }: ClockDisplay & { group: CityGroup }) {
   const { city, teammates } = group;
+  const dayOffset = comparisonDay === undefined
+    ? 0
+    : calendarDay(calendarDate(instant, city.timeZone)) - comparisonDay;
+
   return (
     <>
       <span class="city-name">{city.name}</span>
-      <time class="city-time" dateTime={now.toISOString()}>{timeInZone(now, city.timeZone)}</time>
+      <span class="city-readout">
+        <time class="city-time" dateTime={instant.toISOString()}>{timeInZone(instant, city.timeZone)}</time>
+        {dayOffset !== 0 && Number.isFinite(dayOffset) && (
+          <span class="city-day-offset">
+            {dayOffset > 0 ? '+' : '−'}{Math.abs(dayOffset)} {Math.abs(dayOffset) === 1 ? 'day' : 'days'}
+          </span>
+        )}
+      </span>
       {showNames && <span class="city-names">{teammates.map(({ name }) => name).join(', ')}</span>}
     </>
   );
@@ -99,7 +111,7 @@ function CityClock({ group, now, showNames }: ClockDisplay & { group: CityGroup 
 
 type CityDisplay = ClockDisplay & { cities: ColouredCity[] };
 
-function CityList({ cities, now, showNames, clockProps }: CityDisplay & {
+function CityList({ cities, instant, showNames, comparisonDay, clockProps }: CityDisplay & {
   clockProps?: (cityId: number) => ComponentProps<'li'>;
 }) {
   if (cities.length === 0) return null;
@@ -108,24 +120,24 @@ function CityList({ cities, now, showNames, clockProps }: CityDisplay & {
     <ul class="city-list" aria-label="Team city clocks">
       {cities.map(({ group, accent }) => (
         <li key={group.city.id} style={{ '--city-accent': accent }} {...clockProps?.(group.city.id)}>
-          <CityClock group={group} now={now} showNames={showNames} />
+          <CityClock group={group} instant={instant} showNames={showNames} comparisonDay={comparisonDay} />
         </li>
       ))}
     </ul>
   );
 }
 
-export function TeamClocks({ groups, now, showNames, showMap }: ClockDisplay & {
+export function TeamClocks({ groups, instant, showNames, showMap, comparisonDay }: ClockDisplay & {
   groups: CityGroup[];
   showMap: boolean;
 }) {
   const cities = useMemo(() => assignCityAccents(groups), [groups]);
   return showMap
-    ? <TeamMap cities={cities} now={now} showNames={showNames} />
-    : <CityList cities={cities} now={now} showNames={showNames} />;
+    ? <TeamMap cities={cities} instant={instant} showNames={showNames} comparisonDay={comparisonDay} />
+    : <CityList cities={cities} instant={instant} showNames={showNames} comparisonDay={comparisonDay} />;
 }
 
-function TeamMap({ cities, now, showNames }: CityDisplay) {
+function TeamMap({ cities, instant, showNames, comparisonDay }: CityDisplay) {
   const mapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hoveredCityId, setHoveredCityId] = useState<number | null>(null);
@@ -176,7 +188,7 @@ function TeamMap({ cities, now, showNames }: CityDisplay) {
     land: path(land) ?? '',
     grid: path(graticule) ?? '',
   }), [path]);
-  const nightPath = useMemo(() => path(nightAt(now)) ?? '', [path, now]);
+  const nightPath = useMemo(() => path(nightAt(instant)) ?? '', [path, instant]);
   const pins = useMemo(() => cities.map(({ group, accent }) => ({
     group,
     accent,
@@ -236,13 +248,13 @@ function TeamMap({ cities, now, showNames }: CityDisplay) {
                 style={{ left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', '--city-accent': pin.accent }}
                 {...clockProps(pin.group.city.id)}
               >
-                <CityClock group={pin.group} now={now} showNames={showNames} />
+                <CityClock group={pin.group} instant={instant} showNames={showNames} comparisonDay={comparisonDay} />
               </li>
             ))}
           </ul>
         )}
       </div>
-      {!labels && <CityList cities={cities} now={now} showNames={showNames} clockProps={clockProps} />}
+      {!labels && <CityList cities={cities} instant={instant} showNames={showNames} comparisonDay={comparisonDay} clockProps={clockProps} />}
     </>
   );
 }

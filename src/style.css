@@ -83,11 +83,23 @@ a:hover { color: #f1f8ee; }
 .reference-clock { display: grid; justify-items: end; gap: 6px; color: var(--muted); font-size: .86rem; flex-shrink: 0; }
 .reference-clock time { font: 500 clamp(.9rem, 2vw, 1.22rem)/1 var(--mono); color: #e6eee4; white-space: nowrap; }
 .reference-clock time span { font-size: .72em; color: var(--muted); }
+.reference-actions { display: flex; align-items: center; gap: 7px; margin-top: 3px; }
+.compare-button {
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #202a22;
+  color: #e4ede1;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.compare-button:hover { background: #303c30; }
+.compare-button[aria-expanded='true'] { border-color: #67764e; color: var(--accent); }
 .reference-control {
   display: flex;
   gap: 2px;
   min-width: 0;
-  margin: 3px 0 0;
+  margin: 0;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -107,6 +119,52 @@ a:hover { color: #f1f8ee; }
 }
 .reference-control input:checked + span { background: #303c28; color: var(--accent); }
 .reference-control input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.comparison {
+  margin: 10px clamp(16px, 3vw, 31px) 12px;
+  padding: 13px clamp(11px, 2vw, 19px);
+  border: 1px solid #495844;
+  border-radius: 10px;
+  background: #172019;
+}
+.comparison-instant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 9px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.comparison-instant strong { color: var(--accent); font-size: 1rem; }
+.comparison-controls { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: 14px 24px; }
+.comparison-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.comparison-field, .comparison-slider { display: grid; min-width: 0; gap: 6px; font-size: .875rem; color: #d9e3d6; }
+.comparison-field input, .comparison-date-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 6px;
+  border: 1px solid #556554;
+  border-radius: 6px;
+  background: #151d16;
+  color: #eff3ed;
+  font-size: .9rem;
+}
+.comparison-date { position: relative; }
+.comparison-date-button { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: start; }
+.comparison-date-button:hover { border-color: #87967e; }
+.comparison-date-picker { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.calendar-icon {
+  width: 13px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-top-width: 3px;
+  border-radius: 2px;
+}
+.comparison-slider input { width: 100%; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.comparison-endpoints { display: flex; justify-content: space-between; color: var(--muted); font: .75rem/1 var(--mono); }
+.comparison-notice { margin-top: 10px; color: #ffcf9d; font-size: .875rem; }
 .map-stage { position: relative; margin-inline: clamp(4px, 2vw, 25px); }
 .world-map { display: block; width: 100%; height: 100%; }
 .map-ocean { fill: #202a23; stroke: #435247; stroke-width: 1; }
@@ -135,6 +193,8 @@ a:hover { color: #f1f8ee; }
 }
 .map-label, .city-list li { border-inline-start: 3px solid var(--city-accent); }
 .city-name { color: #eff5eb; font-size: .875rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.city-readout { display: flex; align-items: baseline; gap: 6px; }
+.city-day-offset { color: var(--muted); font-size: .75rem; white-space: nowrap; }
 .city-time { display: block; font: 500 1.47rem/1.18 var(--mono); letter-spacing: -.065em; color: var(--city-accent); }
 .city-names { color: #c7d0c5; font-size: .875rem; line-height: 1.2; overflow-wrap: anywhere; }
 .city-list {
@@ -233,6 +293,11 @@ a:hover { color: #f1f8ee; }
 .text-button { background: transparent; border: none; border-radius: 4px; padding: 7px; color: var(--accent); font-weight: 650; font-size: .89rem; }
 .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .remove-button { color: #e7b7aa; }
+
+@media (max-width: 620px) {
+  .reference-actions { flex-direction: column; align-items: flex-end; }
+  .comparison-controls { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 485px) {
   .site-footer { grid-template-columns: 1fr; justify-items: center; text-align: center; }

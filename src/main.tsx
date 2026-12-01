@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { useCurrentMinute } from './clock';
+import { calendarDate, calendarDay, minuteMs, useCurrentMinute } from './clock';
+import { CompareTimes } from './comparison';
 import { TeamEditor } from './editor';
 import { TeamClocks } from './map';
 import {
@@ -9,39 +10,47 @@ import {
 } from './model';
 import './style.css';
 
-function ReferenceClock({ now, mode, onChange }: {
-  now: Date;
+function ReferenceClock({ instant, mode, timeZone, zoneLabel, comparing, onChange, onToggleComparison }: {
+  instant: Date;
   mode: ReferenceTime;
+  timeZone: string;
+  zoneLabel?: string;
+  comparing: boolean;
   onChange: (mode: ReferenceTime) => void;
+  onToggleComparison: () => void;
 }) {
-  const timeZone = mode === 'utc' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const dateFormat = useMemo(() => new Intl.DateTimeFormat('en-GB', {
     timeZone, weekday: 'short', day: 'numeric', month: 'short',
   }), [timeZone]);
-  const zoneFormat = useMemo(() => new Intl.DateTimeFormat('en-GB', {
-    timeZone, timeZoneName: 'short',
-  }), [timeZone]);
-  const zoneLabel = mode === 'utc'
-    ? 'UTC'
-    : zoneFormat.formatToParts(now).find(({ type }) => type === 'timeZoneName')?.value;
 
   return (
     <div class="reference-clock">
-      <span class="reference-date">{dateFormat.format(now)}</span>
-      <time dateTime={now.toISOString()}>
-        {timeInZone(now, timeZone)}
+      <span class="reference-date">{dateFormat.format(instant)}</span>
+      <time dateTime={instant.toISOString()}>
+        {timeInZone(instant, timeZone)}
         {zoneLabel && <> <span>{zoneLabel}</span></>}
       </time>
-      <fieldset class="reference-control" aria-label="Reference time">
-        <label>
-          <input type="radio" name="reference-time" value="local" checked={mode === 'local'} onChange={() => onChange('local')} />
-          <span>Your time</span>
-        </label>
-        <label>
-          <input type="radio" name="reference-time" value="utc" checked={mode === 'utc'} onChange={() => onChange('utc')} />
-          <span>UTC</span>
-        </label>
-      </fieldset>
+      <div class="reference-actions">
+        <fieldset class="reference-control" aria-label="Reference time">
+          <label>
+            <input type="radio" name="reference-time" value="local" checked={mode === 'local'} onChange={() => onChange('local')} />
+            <span>Your time</span>
+          </label>
+          <label>
+            <input type="radio" name="reference-time" value="utc" checked={mode === 'utc'} onChange={() => onChange('utc')} />
+            <span>UTC</span>
+          </label>
+        </fieldset>
+        <button
+          type="button"
+          class="compare-button"
+          aria-expanded={comparing}
+          aria-controls={comparing ? 'compare-times' : undefined}
+          onClick={onToggleComparison}
+        >
+          {comparing ? 'Back to now' : 'Compare times'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -53,6 +62,16 @@ function App() {
   const { 'show-names': showNames, 'show-map': showMap, 'reference-time': referenceTime } = display;
   const [editing, setEditing] = useState(false);
   const [settingsError, setSettingsError] = useState(false);
+  const [comparison, setComparison] = useState<Date | null>(null);
+  const instant = comparison ?? now;
+  const referenceZone = referenceTime === 'utc' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zoneFormat = useMemo(() => new Intl.DateTimeFormat('en-GB', {
+    timeZone: referenceZone, timeZoneName: 'short',
+  }), [referenceZone]);
+  const zoneLabel = referenceTime === 'utc'
+    ? 'UTC'
+    : zoneFormat.formatToParts(instant).find(({ type }) => type === 'timeZoneName')?.value;
+  const comparisonDay = comparison ? calendarDay(calendarDate(comparison, referenceZone)) : undefined;
   const roster = savedRoster ?? sampleTeam;
   const groups = useMemo(() => groupByCity(roster), [roster]);
 
@@ -115,16 +134,35 @@ function App() {
         <section class="clock-panel" aria-labelledby="map-title">
           <header class="panel-header">
             <div>
-              <h2 id="map-title">The team right now</h2>
+              <h2 id="map-title">{comparison ? 'Compare team times' : 'The team right now'}</h2>
               <div class="team-summary">
                 {savedRoster === null && <span class="sample-badge">Sample team</span>}
                 <span>{groups.length} {groups.length === 1 ? 'city' : 'cities'} · {roster.length} {roster.length === 1 ? 'teammate' : 'teammates'}</span>
               </div>
             </div>
-            <ReferenceClock now={now} mode={referenceTime} onChange={(mode) => updateDisplay('reference-time', mode)} />
+            <ReferenceClock
+              instant={instant}
+              mode={referenceTime}
+              timeZone={referenceZone}
+              zoneLabel={zoneLabel}
+              comparing={comparison !== null}
+              onChange={(mode) => updateDisplay('reference-time', mode)}
+              onToggleComparison={() => setComparison(comparison ? null : new Date(Math.floor(now.getTime() / minuteMs) * minuteMs))}
+            />
           </header>
 
-          <TeamClocks groups={groups} now={now} showNames={showNames} showMap={showMap} />
+          {comparison && (
+            <CompareTimes
+              key={referenceTime}
+              now={now}
+              instant={comparison}
+              mode={referenceTime}
+              timeZone={referenceZone}
+              zoneLabel={zoneLabel}
+              onChange={setComparison}
+            />
+          )}
+          <TeamClocks groups={groups} instant={instant} showNames={showNames} showMap={showMap} comparisonDay={comparisonDay} />
 
           {showMap && (
             <footer class="map-footer">

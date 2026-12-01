@@ -8,6 +8,8 @@ Team Time is a world clock for your teammates. Keep the map open beside your wor
 
 Open **Edit team**, enter a name, and choose a city. Adding your first teammate replaces the sample team. Teammates in the same city share a pin and a clock. **Show names** and **Show map** are on by default. Turn off **Show map** for a compact clock-only view. The reference clock shows your local date and time by default. Choose **UTC** to switch the reference. With the map visible, hover over a clock or its pin to highlight both. Your roster and display choices are saved in your browser.
 
+Choose **Compare times** to preview another moment. Pick a date, enter an exact time, or move the slider. The city clocks and day–night shading update together, and city clocks show when the date differs from the reference. Select **Back to now** to resume the live clock.
+
 [Product specification](SPEC.md)
 
 ## Run locally
